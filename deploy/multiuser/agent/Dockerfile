@@ -4,7 +4,7 @@
 #
 # No subcommand as CMD on purpose: `ct-agent` alone is the routing-token serve mode, compose passes
 # `onboard` for the first run (redeem the single-use join token, then serve).
-FROM debian:stable-slim
+FROM debian:stable-slim@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab
 
 ARG CT_AGENT_VERSION=v0.5.3
 ARG CT_AGENT_ARCH=linux-x86_64
