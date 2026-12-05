@@ -26,6 +26,7 @@ on:
       - e2e/git-identity-smoke.sh
       - tests/git-identity/**
       - e2e/entrypoint-smoke.sh
+      - e2e/ws-origin-*
       - tests/entrypoint/**
       - tests/jobs/**
       - tests/ci/**
@@ -368,3 +369,23 @@ jobs:
       - name: Start scripts from a noexec bind mount
         shell: bash
         run: e2e/entrypoint-smoke.sh "$IMAGE:${GITHUB_REF_NAME//\//-}-${GITHUB_SHA::7}"
+
+  # 6. code-server WebSocket Origin contract against the image just built (the same
+  #    probe pins.yml runs against the base image): X-Forwarded-Port 443 + https
+  #    Origin -> 101, port 80 -> 403. Incident 2026-12-05.
+  ws-origin-smoke:
+    needs: manifest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Header contract of the built image
+        shell: bash
+        run: e2e/ws-origin-smoke.sh "$IMAGE:${GITHUB_REF_NAME//\//-}-${GITHUB_SHA::7}"

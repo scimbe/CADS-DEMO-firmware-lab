@@ -22,7 +22,10 @@ ARG CADS_ZERO_REPO=https://github.com/scimbe/cads-zero-firmware.git
 ARG CADS_ZERO_REF=praktikum/start
 ARG CADS_SEED_COMMIT=
 
-FROM codercom/code-server:latest AS base
+# Pinned (tag + digest, .github/scripts/check-from-pins.sh): :latest pulled code-server 4.146.0 on a
+# rebuild on 2026-12-05, whose Origin check broke the IDE behind the tunnel. A base image update is a
+# reviewed change of this line; e2e/ws-origin-smoke.sh pins the X-Forwarded-Port header contract.
+FROM codercom/code-server:4.146.0@sha256:fc708b18f6c613b5a9d00f1d1801e58376d3df9c5b5de77f5c02d67b711f99c9 AS base
 
 ARG TARGETARCH
 ARG ARM_GNU_VERSION=13.3.rel1

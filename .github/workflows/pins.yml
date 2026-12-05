@@ -1,0 +1,42 @@
+# Gates against silent base-image drift (incident 2026-12-05: `codercom/code-server:latest`
+# became 4.146.0 on a rebuild, its Origin check broke the IDE behind Traefik).
+#   1. from-pins:  every FROM in the repo carries tag + digest (no :latest).
+#   2. ws-origin:  the pinned code-server base image keeps the WebSocket header contract
+#                  (X-Forwarded-Port 443 + https Origin -> 101, port 80 -> 403).
+# Runs on every PR and push, independent of the slow image build (image.yml also runs
+# the same smoke against the built image).
+name: pins
+
+on:
+  pull_request:
+  push:
+    branches: [next, main]
+  workflow_dispatch:
+
+jobs:
+  from-pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: FROM lines are pinned
+        run: .github/scripts/check-from-pins.sh
+      - name: Gate self-tests (red and green cases)
+        run: node --test tests/ci/ws-origin-gate.test.mjs
+
+  ws-origin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: WebSocket Origin contract of every code-server base image
+        shell: bash
+        run: |
+          set -euo pipefail
+          refs="$(grep -hiE '^FROM[[:space:]]+(--[^[:space:]]+[[:space:]]+)*codercom/code-server' Dockerfile images/*/Dockerfile | awk '{for(i=2;i<=NF;i++) if ($i !~ /^--/) {print $i; break}}' | sort -u)"
+          [ -n "$refs" ] || { echo "::error::no codercom/code-server base found"; exit 1; }
+          for ref in $refs; do
+            echo "== $ref"
+            e2e/ws-origin-smoke.sh "$ref"
+          done
